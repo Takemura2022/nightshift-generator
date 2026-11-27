@@ -27,10 +27,13 @@ Mac：
 ```
 git clone https://github.com/Takemura2022/nightshift-generator.git
 cd nightshift-generator
+python3 --version
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
 ```
+
+・`python3 --version` が 3.10 以下（Mac に最初から入っている 3.9 など）のときは、そのまま進むと `pip install -e .` が「setup.py が見つからない」などのエラーで止まります。Homebrew で `brew install python@3.12` を入れ、`python3 -m venv .venv` の代わりに `python3.12 -m venv .venv` を使ってください（作りかけの `.venv` は消してから作り直します）
 
 Windows（PowerShell）：
 
