@@ -1,4 +1,4 @@
-# tochoku-kit：AI（Codex など）への案内
+# nightshift-generator：AI（Codex など）への案内
 
 病院の当直表を自動作成するキットです。使う人は医師で、AI と日本語で話しながら設定します。返答は日本語で書いてください。
 

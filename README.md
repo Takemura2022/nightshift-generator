@@ -1,4 +1,4 @@
-# tochoku-kit
+# nightshift-generator
 
 病院の当直表（夜勤・日勤の割り当て）を、制約ソルバーで自動作成するキットです。医師が Claude Code か Codex と日本語で話しながら、自分の施設の設定を作り、不可日アンケートから当直表の Excel まで進められます。
 
@@ -25,8 +25,8 @@
 Mac：
 
 ```
-git clone https://github.com/Takemura2022/tochoku-kit.git
-cd tochoku-kit
+git clone https://github.com/Takemura2022/nightshift-generator.git
+cd nightshift-generator
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
@@ -35,8 +35,8 @@ pip install -e .
 Windows（PowerShell）：
 
 ```
-git clone https://github.com/Takemura2022/tochoku-kit.git
-cd tochoku-kit
+git clone https://github.com/Takemura2022/nightshift-generator.git
+cd nightshift-generator
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e .

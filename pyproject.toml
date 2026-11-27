@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tochoku-kit"
+name = "nightshift-generator"
 version = "0.1.0"
 description = "病院の当直表を自動作成するソルバーキット"
 readme = "README.md"
