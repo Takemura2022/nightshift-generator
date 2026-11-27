@@ -57,3 +57,18 @@ def test_report_infeasible_and_reasons():
     assert "解なし（同時に守れないルールがあります）" in md and "## 同時に守れないルール" in md
     assert "・月1回まで：医師01" in md
     assert unfilled_reasons(f, p, {}, Slot(date(2027, 1, 4), "night")) == [("医師01", "ほかのルール（間隔・上限など）")]
+
+
+def test_counts_table_hides_slot_column_when_single_type():
+    from tochoku.report import _counts_table
+    p = make_period("2027-01-09", "2027-01-09")
+    one = make_facility(members=members(2), slot_types=[night_only()])
+    sol1 = Solution({Slot(date(2027, 1, 9), "night"): "医師01"}, "OPTIMAL", 0, [], [])
+    head1 = _counts_table(one, sol1, set()).splitlines()[0]
+    assert head1 == "| 名前 | 平日 | 土曜 | 日祝 | 合計 |"
+    two = make_facility(members=members(2), slot_types=[night_only(), weekend_day()])
+    sol2 = Solution({Slot(date(2027, 1, 9), "night"): "医師01",
+                     Slot(date(2027, 1, 9), "day"): "医師02"}, "OPTIMAL", 0, [], [])
+    table2 = _counts_table(two, sol2, set())
+    assert table2.splitlines()[0] == "| 名前 | 平日 | 土曜 | 日祝 | 夜勤 | 日勤 | 合計 |"
+    assert "| 医師01 | 0 | 1 | 0 | 1 | 0 | 1 |" in table2

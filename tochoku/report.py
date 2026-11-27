@@ -59,7 +59,9 @@ def render_report(facility: Facility, period: Period, sol: Solution, *,
 
 def _counts_table(facility: Facility, sol: Solution, holidays: set) -> str:
     cats = [Category.WEEKDAY, Category.SATURDAY, Category.HOLIDAY]
-    cols = [CATEGORY_JP[c] for c in cats] + [st.name for st in facility.slot_types] + ["合計"]
+    # 枠が1種類なら、枠ごとの列は「合計」と同じ数字になるので出さない
+    types = facility.slot_types if len(facility.slot_types) > 1 else []
+    cols = [CATEGORY_JP[c] for c in cats] + [st.name for st in types] + ["合計"]
     by_cat: dict[str, Counter] = {}
     by_type: dict[str, Counter] = {}
     for slot, name in sol.assignment.items():
@@ -71,7 +73,7 @@ def _counts_table(facility: Facility, sol: Solution, holidays: set) -> str:
     tot = [0] * len(cols)
     for m in facility.members:
         c, t = by_cat.get(m.name, Counter()), by_type.get(m.name, Counter())
-        vals = [c[k] for k in cats] + [t[st.id] for st in facility.slot_types]
+        vals = [c[k] for k in cats] + [t[st.id] for st in types]
         vals.append(sum(c.values()))
         tot = [a + b for a, b in zip(tot, vals)]
         rows.append(f"| {m.display} | " + " | ".join(map(str, vals)) + " |")
