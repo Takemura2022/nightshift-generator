@@ -17,7 +17,7 @@
 ```
 python -m tochoku check --facility facility --period <ID>    # 設定の点検
 python -m tochoku codes --facility facility                  # 匿名コード（--list で一覧）
-python -m tochoku form  --facility facility --period <ID>    # フォームの Apps Script
+python -m tochoku form  --facility facility --period <ID>    # 不可日を集める準備（Googleフォームの Apps Script か Excel の表）
 python -m tochoku solve --facility facility --period <ID>    # 求解（--pin-from / --unpin-dates / --from-assignment）
 python -m tochoku pii-check --roster facility/roster.yaml    # 公開前の個人名チェック（--staged / --history）
 ```

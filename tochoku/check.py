@@ -15,7 +15,7 @@ from .codes import CODE_ALPHABET
 from .config import ConfigError, key_issues, load_facility, load_period
 from .model import Facility, Period, RuleSpec
 from .rules import LIST_PARAMS, load_rule
-from .unavailable import Unavailability, read_unavailable
+from .unavailable import Unavailability, find_unavailable_file, read_unavailable
 
 
 @dataclass
@@ -168,16 +168,19 @@ def check_all(facility_dir: Path, period_id: str | None) -> list[Issue]:
 
 
 def _answers(fdir: Path, facility: Facility, period: Period) -> list[Issue]:
-    """回答 CSV があれば読み、読めない回答と、回答のない人を【注意】にする。"""
-    csv_path = fdir / "input" / f"unavailable_{period.id}.csv"
-    where = f"input/{csv_path.name}"
-    if not csv_path.exists():
+    """不可日のファイル（CSV か Excel）があれば読み、読めない回答と、回答のない人を【注意】にする。"""
+    if facility.form.method == "none":
         return []
+    path, note = find_unavailable_file(fdir, period.id)
+    if path is None:
+        return []
+    where = f"input/{path.name}"
     try:
-        res = read_unavailable(csv_path, facility.members, period, facility.form.mode)
-    except (ValueError, OSError, UnicodeDecodeError) as e:
-        return [Issue("error", where, f"回答CSVを読み込めません：{e}")]
-    out = [Issue("warning", where, w) for w in res.warnings]
+        res = read_unavailable(path, facility.members, period, facility.form.mode)
+    except Exception as e:  # 壊れた Excel なども、点検の一覧に出して止める
+        return [Issue("error", where, f"不可日のファイルを読み込めません：{e}")]
+    out = [Issue("warning", where, note)] if note else []
+    out += [Issue("warning", where, w) for w in res.warnings]
     missing = [m.display for m in facility.members
                if m.input == "form" and m.name not in res.answered]
     if missing:

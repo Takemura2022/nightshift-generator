@@ -35,7 +35,46 @@ class ReadResult:
     answered: set[str] = field(default_factory=set)  # 有効な回答があった人（名簿の name）
 
 
+def _cell_text(v) -> str:
+    """Excel のセルを文字にする。Excel が日付に変えてしまったセル（1/9 → 日付）は「月/日」に戻す。"""
+    if v is None:
+        return ""
+    if isinstance(v, (datetime, date)):
+        return f"{v.month}/{v.day}"
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    return str(v)
+
+
+def _read_xlsx_rows(path: Path) -> list[list[str]]:
+    from openpyxl import load_workbook
+    wb = load_workbook(path, read_only=True, data_only=True)
+    try:
+        ws = wb[SHEET_NAME] if SHEET_NAME in wb.sheetnames else wb.worksheets[0]
+        return [[_cell_text(v) for v in row] for row in ws.iter_rows(values_only=True)]
+    finally:
+        wb.close()
+
+
+SHEET_NAME = "不可日"
+
+
+def find_unavailable_file(fdir: Path, period_id: str) -> tuple[Path | None, str | None]:
+    """facility/input/ にある不可日のファイル（CSV か Excel）を探す。(パス, 注意) を返す。"""
+    base = fdir / "input"
+    found = [p for p in (base / f"unavailable_{period_id}.xlsx",
+                         base / f"unavailable_{period_id}.csv") if p.exists()]
+    if not found:
+        return None, None
+    if len(found) == 2:
+        return found[0], (f"{found[0].name} と {found[1].name} の両方があります。"
+                          f"{found[0].name} だけを使いました（使わない方は消すか名前を変えてください）")
+    return found[0], None
+
+
 def _read_rows(path: Path) -> list[list[str]]:
+    if path.suffix.lower() == ".xlsx":
+        return _read_xlsx_rows(path)
     raw = path.read_bytes()
     try:
         text = raw.decode("utf-8-sig")

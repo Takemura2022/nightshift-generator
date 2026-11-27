@@ -17,7 +17,7 @@
 1. リポジトリ直下にいることを確かめる（`pyproject.toml` がある）
 2. `facility/` がなければ作る（`mkdir facility`）。すでにあれば、上書きしてよいか係に聞く
 3. ファイルは次の3つ。中身は順に作っていく
-   ・`facility/facility.yaml`：施設名・枠・外勤の扱い・フォーム方式・共通ルール
+   ・`facility/facility.yaml`：施設名・枠・外勤の扱い・不可日の集め方・共通ルール
    ・`facility/roster.yaml`：名簿
    ・`facility/period_<id>.yaml`：期間（例：`period_2027Q1.yaml`）
 4. サンプル（`examples/a_basic`、`examples/b_dayshift`、`examples/c_support` の `facility/`）は書き方の参考にしてよい。名前は架空なので、そのままコピーして実名に置き換える使い方は避け、構造だけ参考にする
@@ -117,7 +117,7 @@ slot_types:
 | `gaikin` | 外勤の曜日（次の章） | なし |
 | `external` | 外部からの応援医師なら `true`（次の章） | false |
 | `available_dates` | 入れる日の一覧（応援医師用） | 全日 |
-| `input` | `form`（フォームで回答）か `manual`（係が入力） | form |
+| `input` | `form`（ほかの医師と同じ方法で不可日を集める）か `manual`（係が入れる日を直接書く） | form |
 | `code` | 匿名コード（`codes` が自動で書く） | なし |
 
 ```yaml
@@ -140,9 +140,9 @@ members:
 1. 入れる日はいつか（日付の一覧）。いつでもよいなら一覧は書かない
 2. 期間の中で何回まで来られるか（`max_total`）、月に何回までか（`max_per_month`）
 3. 入れる枠（夜勤だけ、日勤だけなど。`slot_types`）
-4. 不可日はフォームで答えてもらうか、係が代わりに入力するか
+4. 不可日を、ほかの医師と同じ方法（8 章で決める）で集めるか、係が入れる日を直接書くか
 
-4 で係が入力するなら `input: manual`（その人はフォームの対象外になり、`available_dates` で入れる日を直接書く）。フォームで答えるなら `input` は書かない。
+4 で係が直接書くなら `input: manual`（その人はフォームや Excel の表の対象外になり、`available_dates` で入れる日を直接書く）。ほかの医師と同じ方法なら `input` は書かない。
 
 `external: true` にすると、グループ「外部応援」に自動で入る。外部応援は、`members` も `groups` も書いていないルール（回数の公平化・間隔など）の対象に入らない（常勤だけの数え方になる）。外部応援にも間隔などを適用したいときは、ルールの `members` に名前を書く。
 外部応援の合計枠数を決めたいときは、6 章で `group_quota`（グループ `外部応援`）を使う。
@@ -223,21 +223,45 @@ rules:
 
 分からない・あいまいな話は、「たとえば、いつ・誰に・どうなるのが理想ですか」と具体例を聞き直す。ルールが表現できない（人の事情の判断など）ときは、無理に書かず、「このルールは表に入れられないので、できた表を見て手で直してください」と伝える。
 
-## 8. フォームの方式
+## 8. 不可日（入れない日）の集め方
 
-聞くこと：「不可日（入れない日）の集め方です。氏名で答えてもらう方式と、配られた4文字のコードで答えてもらう方式があります。院内で Google に氏名を渡すのが不安な場合は、コード方式にできます」
+2 段階で、この順に聞く。先に「集め方」を聞かない（Google フォームを使いたくない施設もある）。
 
-既定：`name`（氏名）。
+### 8-1. 不可日を集める必要があるか
 
-書き込み（facility.yaml）：
+質問：「当直表を作る前に、各医師の入れない日（不可日）を集めますか。たとえば、学会や休暇の日を前もって聞いておく、という運用です」
+
+・集めない（例：不可日は当直表ができたあとに交代で調整している、人数が少なく口頭で十分）なら `method: none` にして 8-3 へ。`form` コマンドも回答のファイルも要らない
+・集めるなら 8-2 へ
+
+### 8-2. 集め方
+
+質問：「入れない日の集め方を決めます。どれが合いますか」と聞き、次の3つを短く説明する。
+
+| 集め方 | `method` | 向く施設 |
+|---|---|---|
+| Google フォームで各医師に答えてもらう | `google`（既定） | 院内で Google を使える。人数が多い。いちばん手間が少ない |
+| 係が Excel の表にまとめる（メール・紙・口頭で集めて写す、または表を回覧して書いてもらう） | `excel` | Google フォームを使いたくない・使えない。人数が少ない |
+| 係が CSV を自分で作る | `excel` と同じ扱い（`docs/forms.md` の「手で作る CSV の書式」） | すでに別の方法で一覧を作っている |
+
+既定：`google`。迷っていれば `google` を勧め、「あとで変えられます」と伝える。
+
+`google` にしたときだけ、続けて回答方式を聞く。
+
+質問：「Google フォームには、氏名で答えてもらう方式と、配られた4文字のコードで答えてもらう方式があります。院内で Google に氏名を渡すのが不安な場合は、コード方式にできます」
+
+既定：`name`（氏名）。`excel` と `none` のときは `mode: name` のままにする（表は係の手元にだけ置くので、コードは要らない）。
+
+### 8-3. 書き込み（facility.yaml）
 
 ```yaml
 form:
-  mode: name           # 氏名方式。コード方式なら code
+  method: google       # google（Googleフォーム）／excel（係が Excel の表にまとめる）／none（集めない）
+  mode: name           # 氏名方式。コード方式なら code（google のときだけ）
   split_day_night: false   # 日勤の枠があるなら true にすると「日勤だけ不可」「夜勤だけ不可」を聞ける
 ```
 
-・日勤の枠が土日祝にあるなら、`split_day_night: true` を勧める
+・日勤の枠が土日祝にあるなら、`split_day_night: true` を勧める（`google` と `excel` のとき）
 ・コード方式なら、次を実行する。
 
 ```
@@ -247,7 +271,7 @@ python -m tochoku codes --facility facility --list
 
 コード方式にすると、コードを振るまで `check` は「コードのない人がいます」というエラーを出す（正常）。1つ目で名簿にコード（4文字）が書き込まれ、2つ目で「氏名,コード」の配布用一覧が出る。配り方（個別メール・紙で手渡し）の例を `docs/forms.md` から伝える。一覧を共有ドライブ・公開リポジトリに置かないよう念を押す。
 
-フォームの作り方・回答の置き方は `docs/forms.md`。
+フォームの作り方・Excel の表の書き方・回答の置き方は `docs/forms.md`。
 
 ## 9. 点検
 
@@ -269,8 +293,12 @@ python -m tochoku check --facility facility --period <期間ID>
 
 係に、次の手順を案内する（詳しくは `docs/next-term.md` と `docs/forms.md`）。
 
-1. `python -m tochoku form --facility facility --period <ID>` でフォーム（Apps Script）を作り、配る
-2. 回答 CSV を `facility/input/unavailable_<ID>.csv` に置く
+1. 不可日を集める（`method` ごとに違う。`none` なら 1・2 は飛ばす）
+   ・`google`：`python -m tochoku form --facility facility --period <ID>` でフォーム（Apps Script）を作る。script.google.com への貼り付けと実行を、`docs/forms.md` の「Google フォームで集める」に沿って1手ずつ案内する。初めて実行すると Google の許可画面（「このアプリは Google で確認されていません」など）が3枚続くので、**実行する前に**「自分で作ったスクリプトなので出る表示で、進めて大丈夫です」と伝え、`docs/forms.md` の「初回の許可画面」の順に案内する
+   ・`excel`：`python -m tochoku form --facility facility --period <ID>` で、係が書き込む表 `facility/input/unavailable_<ID>.xlsx` ができる。書き方（`1/9, 1/10` の形）を伝える
+2. 回答を置く
+   ・`google`：回答のスプレッドシートを CSV でダウンロードし、`facility/input/unavailable_<ID>.csv` に置く
+   ・`excel`：表に書き込んで保存する（ファイル名と置き場所は変えない）
 3. `python -m tochoku check ...` のあと、`python -m tochoku solve --facility facility --period <ID>`
 4. 出力の `output/<ID>/` にある Excel・レポート（`report_<ID>_v1.md`）を確認する
 

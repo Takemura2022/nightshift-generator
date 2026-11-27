@@ -32,9 +32,18 @@ rules:
 
 ## 3. 不可日アンケート
 
+`facility.yaml` の `form.method` で手順が変わる。`none`（集めない）なら、この章は飛ばす。集め方を変えたいと言われたら、`docs/setup-interview.md` の 8 章に沿って聞き直す。
+
+`google` のとき：
 1. `python -m tochoku form --facility facility --period <新ID> --deadline "締切の表記"` で `output/<新ID>/form_<新ID>.gs` を書き出す
-2. Apps Script への貼り方、フォームの URL の配り方は `docs/forms.md`
+2. Apps Script への貼り方、フォームの URL の配り方は `docs/forms.md`。新しいプロジェクトで作ると、初回と同じ許可画面が出る。出たら「初回の許可画面」の順に案内する
 3. 締切のあと、回答のスプレッドシートを CSV にして `facility/input/unavailable_<新ID>.csv` に置く（前の回答と混ざらないよう、期間ファイルの `form_since` に受付開始日を書いてもよい）
+
+`excel` のとき：
+1. `python -m tochoku form --facility facility --period <新ID>` で `facility/input/unavailable_<新ID>.xlsx` を作る
+2. 係が入れない日を書き込んで保存する（書き方は `docs/forms.md` の「Excel の表で集める」）
+
+どちらのときも：
 4. `input: manual` の人（外部応援など）の不可日は、roster.yaml の `available_dates` を直す
 
 ## 4. 求解

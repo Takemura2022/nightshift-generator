@@ -81,3 +81,60 @@ function createForm() {
 
 def render_gs(spec: dict) -> str:
     return _TEMPLATE.replace("__SPEC__", json.dumps(spec, ensure_ascii=False, indent=2))
+
+
+def write_excel_template(facility: Facility, period: Period, path, *,
+                         deadline: str | None = None) -> int:
+    """係が不可日を書き込む Excel の表を作る。書き込んだ人数を返す。
+
+    1行目は見出し（氏名またはコード・「N月 不可日」など。Google フォームの回答と同じ列名）。
+    日付を書くセルは文字列の書式にして、Excel が 1/9 を日付に変えないようにする。
+    """
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    from .unavailable import SHEET_NAME
+
+    spec = build_form_spec(facility, period, deadline=deadline)
+    key = "氏名" if facility.form.mode == "name" else "コード"
+    titles = [m["title"] for m in spec["months"]]
+    targets = [m for m in facility.members if m.input == "form"]
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = SHEET_NAME
+    ws.append([key, *titles])
+    for c in ws[1]:
+        c.font = Font(bold=True)
+        c.fill = PatternFill("solid", fgColor="DDEBF7")
+        c.alignment = Alignment(horizontal="center", wrap_text=True)
+    for m in targets:
+        ws.append([m.name if key == "氏名" else (m.code or ""), *([""] * len(titles))])
+    for row in ws.iter_rows(min_row=2, max_row=len(targets) + 1, min_col=2,
+                            max_col=len(titles) + 1):
+        for c in row:
+            c.number_format = "@"
+    ws.column_dimensions["A"].width = 16
+    for i in range(len(titles)):
+        ws.column_dimensions[ws.cell(1, i + 2).column_letter].width = 22
+    ws.freeze_panes = "B2"
+
+    guide = wb.create_sheet("書き方")
+    lines = [
+        spec["title"],
+        "",
+        "・「不可日」のシートに、入れない日を 月/日 の形で書く（例：1/9, 1/10）",
+        "・1つのセルに複数の日を書くときは「,」か空白で区切る",
+        "・入れない日がない月は空欄のまま（「なし」と書いてもよい）",
+        "・年は書かない。期間外の日付は無視される",
+        "・行・列の見出しは変えない。人を足すときは、名簿（roster.yaml）と同じ書き方で行を足す",
+    ]
+    if facility.form.split_day_night:
+        lines.append("・『不可日』は終日。日勤だけ／夜勤だけ入れない日は、それぞれの列に書く")
+    if deadline:
+        lines.append(f"・締切：{deadline}")
+    for t in lines:
+        guide.append([t])
+    guide.column_dimensions["A"].width = 90
+    wb.save(path)
+    return len(targets)

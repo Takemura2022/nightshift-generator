@@ -104,6 +104,8 @@ class GaikinSettings:
 class FormSettings:
     mode: Literal["name", "code"] = "name"
     split_day_night: bool = False
+    # 不可日の集め方：google（Googleフォーム）／excel（係が Excel の表にまとめる）／none（集めない）
+    method: Literal["google", "excel", "none"] = "google"
 
 
 @dataclass

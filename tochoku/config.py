@@ -24,7 +24,7 @@ class ConfigError(Exception):
 FACILITY_KEYS = frozenset({"name", "slot_types", "rules", "gaikin", "form"})
 SLOT_TYPE_KEYS = frozenset({"id", "name", "shift", "days", "count", "dates", "ignore_gaikin"})
 GAIKIN_KEYS = frozenset({"block_same_day", "block_day_before"})
-FORM_KEYS = frozenset({"mode", "split_day_night"})
+FORM_KEYS = frozenset({"mode", "split_day_night", "method"})
 ROSTER_KEYS = frozenset({"members"})
 MEMBER_KEYS = frozenset({
     "name", "display", "year", "groups", "slot_types", "multiplier", "max_per_month",
@@ -263,9 +263,12 @@ def load_facility(dir: Path) -> Facility:
     f = _dict(fd.get("form"), "facility.yaml", "form")
     gaikin = GaikinSettings(bool(g.get("block_same_day", True)),
                             bool(g.get("block_day_before", True)))
-    form = FormSettings(f.get("mode", "name"), bool(f.get("split_day_night", False)))
+    form = FormSettings(f.get("mode", "name"), bool(f.get("split_day_night", False)),
+                        f.get("method", "google"))
     if form.mode not in ("name", "code"):
         raise ConfigError("facility.yaml の form.mode は name か code にしてください")
+    if form.method not in ("google", "excel", "none"):
+        raise ConfigError("facility.yaml の form.method は google・excel・none のどれかにしてください")
     return Facility(name, slot_types, members, rules, gaikin, form)
 
 

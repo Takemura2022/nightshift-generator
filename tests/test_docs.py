@@ -95,3 +95,16 @@ def test_docs_have_no_forbidden_words():
     for p in list((ROOT / "docs").glob("*.md")) + [ROOT / "README.md", ROOT / "AGENTS.md"]:
         t = p.read_text(encoding="utf-8")
         assert not [w for w in words if w in t], p
+
+
+def test_interview_asks_need_before_method():
+    text = _read("docs/setup-interview.md")
+    need, how = text.index("### 8-1. 不可日を集める必要があるか"), text.index("### 8-2. 集め方")
+    assert need < how and "`excel`" in text and "`none`" in text
+
+
+def test_forms_doc_explains_google_consent_screens():
+    text = _read("docs/forms.md")
+    for w in ("初回の許可画面", "このアプリは Google で確認されていません", "安全ではないページ",
+              "すべて選択", "管理者によってブロック"):
+        assert w in text

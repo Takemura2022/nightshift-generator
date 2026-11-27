@@ -55,7 +55,7 @@ def test_pin_from_with_unpin(tmp_path, mini):
 
 def test_missing_csv_warns(tmp_path, mini):
     _solve(mini, tmp_path)
-    assert "回答CSVが見つかりません" in (tmp_path / "2027Q1" / "report_2027Q1_v1.md").read_text(encoding="utf-8")
+    assert "不可日のファイルが見つかりません" in (tmp_path / "2027Q1" / "report_2027Q1_v1.md").read_text(encoding="utf-8")
 
 
 def test_config_error_exit_code(tmp_path, capsys):
