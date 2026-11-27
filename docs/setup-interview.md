@@ -294,7 +294,7 @@ python -m tochoku check --facility facility --period <期間ID>
 係に、次の手順を案内する（詳しくは `docs/next-term.md` と `docs/forms.md`）。
 
 1. 不可日を集める（`method` ごとに違う。`none` なら 1・2 は飛ばす）
-   ・`google`：`python -m tochoku form --facility facility --period <ID>` でフォーム（Apps Script）を作る。script.google.com への貼り付けと実行を、`docs/forms.md` の「Google フォームで集める」に沿って1手ずつ案内する。初めて実行すると Google の許可画面（「このアプリは Google で確認されていません」など）が3枚続くので、**実行する前に**「自分で作ったスクリプトなので出る表示で、進めて大丈夫です」と伝え、`docs/forms.md` の「初回の許可画面」の順に案内する
+   ・`google`：`python -m tochoku form --facility facility --period <ID>` でフォーム（Apps Script）を作る。script.google.com への貼り付けと実行を、`docs/forms.md` の「Google フォームで集める」に沿って1手ずつ案内する。ブラウザは係がふだん使っているもの（Chrome・Safari など）を使ってもらう。AI の道具に組み込まれたブラウザや端末では、コピーと貼り付けができないことがある。`.gs` のコピーは、テキストエディット（Windows はメモ帳）で開く方法を勧める。初めて実行すると Google の許可画面（「このアプリは Google で確認されていません」など）が3枚続くので、**実行する前に**「自分で作ったスクリプトなので出る表示で、進めて大丈夫です」と伝え、`docs/forms.md` の「初回の許可画面」の順に案内する
    ・`excel`：`python -m tochoku form --facility facility --period <ID>` で、係が書き込む表 `facility/input/unavailable_<ID>.xlsx` ができる。書き方（`1/9, 1/10` の形）を伝える
 2. 回答を置く
    ・`google`：回答のスプレッドシートを CSV でダウンロードし、`facility/input/unavailable_<ID>.csv` に置く

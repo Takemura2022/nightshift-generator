@@ -30,8 +30,12 @@
 1. 期間ファイル（`period_<id>.yaml`）ができていることを確かめる
 2. `python -m tochoku form --facility facility --period <id> --deadline "12/10(木) 17時"` を実行する（`--deadline` は案内文の表記だけ。省略可）
 3. `output/<id>/form_<id>.gs` ができる
-4. script.google.com を開き、「新しいプロジェクト」を作る
-5. `.gs` の中身をすべてコピーして貼り付け、保存する
+4. **ふだん使っているブラウザ**（Chrome・Safari など）で script.google.com を開き、「新しいプロジェクト」を作る
+   ・Claude アプリや AI の道具の中に組み込まれたブラウザは、Mac のクリップボード（コピーと貼り付け）が使えないことがある。貼り付けができないときは、ふだんのブラウザで開き直す
+5. `.gs` の中身をすべてコピーして貼り付け、保存する。コピーのしかたは次のどれか
+   ・Finder で `.gs` を右クリック →「このアプリケーションで開く」→「テキストエディット」（Windows は「メモ帳」）で開き、すべて選択してコピーする
+   ・Mac の「ターミナル」アプリ（AI の道具の中の端末ではなく、ふだんの端末）で `pbcopy < output/<id>/form_<id>.gs` を実行する。Windows の PowerShell なら `Get-Content output\<id>\form_<id>.gs -Encoding UTF8 | Set-Clipboard`
+   ・AI に「中身を表示して」と頼み、表示された文をコピーする（長いので、取りこぼしに注意）
 6. 関数に `createForm` を選んで「実行」する。初回だけ Google の許可画面が出る（次の「初回の許可画面」）
 7. 「実行ログ」に出る回答用 URL を配る。編集用 URL は自分で控える（人に配らない）
 8. 回答は同時に作られるスプレッドシート（名前は「〜（回答）」）に溜まる

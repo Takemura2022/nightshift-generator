@@ -148,8 +148,10 @@ def _cmd_form(args) -> int:
     path.write_text(render_gs(spec), encoding="utf-8")
     print(f"フォームの Apps Script を書き出しました：{path}")
     print("貼り付けの手順：")
-    print("・1. script.google.com を開き、「新しいプロジェクト」を作る")
-    print(f"・2. {path.name} の中身をすべてコピーして貼り付け、保存する")
+    print("・1. ふだん使っているブラウザで script.google.com を開き、「新しいプロジェクト」を作る"
+          "（アプリに組み込まれたブラウザでは貼り付けができないことがある）")
+    print(f"・2. {path.name} の中身をすべてコピーして貼り付け、保存する"
+          "（テキストエディットやメモ帳で開いてコピーする。Mac のターミナルなら pbcopy < ファイル名）")
     print("・3. 関数に createForm を選んで「実行」する")
     print("・4. 初回だけ Google の許可画面が出る。「このアプリは Google で確認されていません」は、"
           "自分で作ったスクリプトなので出る表示。「詳細」→「（プロジェクト名）（安全ではないページ）に移動」"
