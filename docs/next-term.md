@@ -61,7 +61,7 @@ python -m tochoku solve --facility facility --period <新ID>
 | `--version` | 版の名前（例 `v2`）。省略すると `v1`, `v2` と自動で増える |
 | `--time-limit` | 求解の時間上限（秒）。省略すると period ファイルの値 |
 
-出力は `output/<新ID>/` に、当直表の Excel（`当直表_…_v1.xlsx`）、レポート（`report_<新ID>_v1.md`）、割当 JSON（`assignment_<新ID>_v1.json`）。
+出力は `output/<新ID>/` に、当直表の Excel（`当直表_…_v1.xlsx`。タブは「カレンダー」・月ごとの一覧・「集計」）、レポート（`report_<新ID>_v1.md`）、割当 JSON（`assignment_<新ID>_v1.json`）。
 
 ## 5. レポートの読み方
 

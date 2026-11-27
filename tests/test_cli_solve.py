@@ -22,8 +22,8 @@ def test_solve_command_writes_outputs(tmp_path, mini):
     xl = list(d.glob("当直表_*_v1.xlsx"))
     assert xl
     wb = load_workbook(xl[0])
-    assert "集計" in wb.sheetnames and len(wb.sheetnames) == 2
-    ws = wb.worksheets[0]
+    assert wb.sheetnames[0] == "カレンダー" and "集計" in wb.sheetnames and len(wb.sheetnames) == 3
+    ws = wb.worksheets[1]
     assert ws.cell(2, 1).font.name == "Meiryo UI"
     # 2027-01-09 は土曜 → 青、2027-01-10 は日曜 → 赤
     rows = {str(ws.cell(r, 1).value): r for r in range(2, ws.max_row + 1)}
@@ -72,3 +72,32 @@ def test_assignment_roundtrip_and_next_version(tmp_path):
     assert next_version(tmp_path) == "v1"
     (tmp_path / "report_x_v3.md").write_text("", encoding="utf-8")
     assert next_version(tmp_path) == "v4"
+
+
+def test_calendar_sheet_layout(tmp_path):
+    """カレンダー：日曜始まり、日付の行の下に枠ごとの担当者、土曜は紺・日祝は赤、日勤のない平日は空欄。"""
+    from datetime import date
+    from openpyxl import Workbook
+    from helpers import make_facility, make_period, night_only, weekend_day
+    from tochoku.build import expand_slots, period_holidays
+    from tochoku.export_xlsx import _write_calendar
+    from tochoku.solve import Solution
+
+    fac = make_facility(slot_types=[night_only(), weekend_day()])
+    per = make_period("2027-01-04", "2027-01-17")
+    slots = expand_slots(fac, per, period_holidays(per))
+    asg = {s: ("医師01" if s.type_id == "night" else "医師02") for s in slots}
+    asg[next(s for s in slots if s.date == date(2027, 1, 5))] = None
+    sol = Solution(assignment=asg, status="OPTIMAL", objective=0)
+    ws = Workbook().active
+    _write_calendar(ws, fac, per, sol, period_holidays(per), [(2027, 1)])
+    assert [ws.cell(1, i).value for i in range(1, 9)] == ["2027年1月", *"日月火水木金土"]
+    # 1/3(日) は期間外 → 空。1/4(月) は2列目の次（3列目）
+    assert ws.cell(2, 2).value is None and ws.cell(2, 3).value == 4
+    assert ws.cell(3, 1).value == "夜勤" and ws.cell(4, 1).value == "日勤"
+    assert ws.cell(3, 3).value == "医師01"            # 1/4 夜勤
+    assert ws.cell(4, 3).value is None                # 平日に日勤の枠はない
+    assert ws.cell(3, 4).value == "未定"              # 1/5 は未割当
+    assert ws.cell(2, 8).font.color.rgb.endswith("1F4E79")   # 1/9 土曜
+    assert ws.cell(4, 8).value == "医師02"            # 1/9 日勤
+    assert ws.cell(5, 2).value == 10 and ws.cell(5, 2).font.color.rgb.endswith("B94A48")  # 1/10 日曜
