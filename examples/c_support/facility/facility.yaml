@@ -1,0 +1,18 @@
+# 平日の夜勤は2名・土日祝は1名。上級医のグループがあり、外部応援の医師も入る病棟（架空）。
+# 回答は氏名ではなく匿名コードで集める方式（roster.yaml の code と回答CSVのコードを突き合わせます）。
+name: 架空第三病院 小児科
+slot_types:
+  - {id: night, name: 夜勤, shift: night, days: [weekday, saturday, holiday], count: {weekday: 2, saturday: 1, holiday: 1}}
+form:
+  mode: code
+rules:
+  - {type: min_gap, strength: hard, days: 2}
+  # 1人あたり月6回まで（上級医は毎日必要なので a_basic より多めに許す）
+  - {type: max_count, strength: hard, window: month, count: 6}
+  # 平日の夜勤2名のうち、必ず1名は上級医
+  - {type: same_day_group, strength: hard, group: 上級医, min: 1}
+  # 火曜は上級医を2名（守れない日があれば report に出る）
+  - {type: require_group, strength: strong, group: 上級医, weekdays: [tue], min: 2}
+  # 外部応援は毎月ちょうど4枠（応援Aが期間3回まで、応援Bが月3回までなので、両方が入る）
+  - {type: group_quota, strength: hard, group: 外部応援, window: month, count: 4}
+  - {type: fair_count, strength: strong, by: [weekday, saturday, holiday]}

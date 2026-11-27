@@ -1,0 +1,19 @@
+# 上級医の multiplier: 1.5 は、毎日1名は上級医が必要で回数が多くなるため、公平化の目標を1.5倍にしている
+# 外部応援A: input: manual は回答フォームを使わず、入れる日（available_dates）と回数（max_total）をここに直接書く
+# 外部応援B: max_per_month: 3 にして、月4枠の外部応援をAと分け合う
+members:
+  - {name: 秋山一樹, display: 秋山, year: 18, code: KA3C, groups: [上級医], multiplier: 1.5}
+  - {name: 伊藤二美, display: 伊藤, year: 16, code: KA3D, groups: [上級医], multiplier: 1.5}
+  - {name: 梅田三郎, display: 梅田, year: 14, code: KA3E, groups: [上級医], multiplier: 1.5}
+  - {name: 遠藤四葉, display: 遠藤, year: 13, code: KA3F, groups: [上級医], multiplier: 1.5}
+  - {name: 大塚五郎, display: 大塚, year: 12, code: KA3G, groups: [上級医], multiplier: 1.5}
+  - {name: 梶原六花, display: 梶原, year: 11, code: KA3H, groups: [上級医], multiplier: 1.5}
+  - {name: 北川七瀬, display: 北川, year: 7, code: KA3J}
+  - {name: 栗原八郎, display: 栗原, year: 6, code: KA3K}
+  - {name: 小松九美, display: 小松, year: 5, code: KA3L}
+  - {name: 坂本十郎, display: 坂本, year: 4, code: KA3M}
+  - {name: 志村十一, display: 志村, year: 3, code: KA3N}
+  - {name: 杉山十二, display: 杉山, year: 2, code: KA3P}
+  - {name: 外部応援A, display: 応援A, year: 9, code: KC4A, groups: [外部応援], external: true, input: manual, max_total: 3,
+     available_dates: [2027-01-16, 2027-01-23, 2027-02-13, 2027-02-20, 2027-03-06, 2027-03-13, 2027-03-20, 2027-03-27]}
+  - {name: 外部応援B, display: 応援B, year: 8, code: KC4C, groups: [外部応援], external: true, max_per_month: 3}

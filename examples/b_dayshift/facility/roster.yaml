@@ -1,0 +1,11 @@
+members:
+  - {name: 浅野一郎, display: 浅野, year: 15, gaikin: [tue]}
+  - {name: 安藤二葉, display: 安藤, year: 12}
+  - {name: 野村三郎, display: 野村, year: 10, gaikin: [thu]}
+  - {name: 大野四季, display: 大野, year: 9}
+  - {name: 岡田五郎, display: 岡田, year: 8}
+  - {name: 川口六花, display: 川口, year: 7, gaikin: [wed]}
+  - {name: 菊地七郎, display: 菊地, year: 6}
+  - {name: 森田八重, display: 森田, year: 5, multiplier: 0.5}
+  - {name: 田村九郎, display: 田村, year: 3}
+  - {name: 丸山十一, display: 丸山, year: 2}

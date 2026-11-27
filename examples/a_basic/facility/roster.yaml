@@ -1,0 +1,13 @@
+members:
+  - {name: 青木太郎, display: 青木, year: 12}
+  - {name: 石田花子, display: 石田, year: 10}
+  - {name: 上野次郎, display: 上野, year: 9}
+  - {name: 江口三郎, display: 江口, year: 8}
+  - {name: 小川四郎, display: 小川, year: 7}
+  - {name: 加藤五郎, display: 加藤, year: 6}
+  - {name: 木村美咲, display: 木村, year: 5}
+  - {name: 久保六郎, display: 久保, year: 4}
+  - {name: 近藤七海, display: 近藤, year: 3}
+  - {name: 斉藤八郎, display: 斉藤, year: 3}
+  - {name: 島田九条, display: 島田, year: 2}
+  - {name: 関口十和, display: 関口, year: 1}

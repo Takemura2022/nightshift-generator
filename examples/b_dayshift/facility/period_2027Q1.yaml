@@ -1,0 +1,9 @@
+id: 2027Q1
+label: 2027年1〜3月
+start: 2027-01-04
+end: 2027-03-31
+solver:
+  time_limit_sec: 60
+# 前の期間とのつなぎ目：前の期間の最終日（1/3）に夜勤に入った人は、1/4 に入れない
+rules:
+  - {type: forbid, strength: hard, member: 野村三郎, dates: [2027-01-04], reason: 前の期間の最終日（1/3）の夜勤明け}

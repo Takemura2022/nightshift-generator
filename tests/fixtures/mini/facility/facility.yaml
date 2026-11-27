@@ -1,0 +1,8 @@
+name: 試験用病院
+slot_types:
+  - {id: night, name: 夜勤, shift: night, days: [weekday, saturday, holiday], count: 1}
+form:
+  mode: name
+rules:
+  - {type: min_gap, strength: hard, days: 2}
+  - {type: fair_count, strength: strong, by: [weekday, saturday, holiday]}

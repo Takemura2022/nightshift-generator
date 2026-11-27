@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tochoku-kit"
+version = "0.1.0"
+description = "病院の当直表を自動作成するソルバーキット"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "竹村豊（近畿大学）" }]
+dependencies = [
+  "ortools>=9.10",
+  "openpyxl>=3.1",
+  "PyYAML>=6.0",
+  "jpholiday>=0.1.10",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools]
+
+[tool.setuptools.packages.find]
+include = ["tochoku*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

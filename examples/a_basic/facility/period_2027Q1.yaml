@@ -1,0 +1,6 @@
+id: 2027Q1
+label: 2027年1〜3月
+start: 2027-01-04
+end: 2027-03-31
+solver:
+  time_limit_sec: 60

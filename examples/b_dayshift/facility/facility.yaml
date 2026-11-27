@@ -1,0 +1,17 @@
+# 夜勤は毎日1名、土日祝は日勤も1名。外勤（外の病院での診療）がある医師がいて、
+# 外勤の前日の夜勤は免除（明けは休み）にする中規模の病棟（架空）。
+name: 架空第二病院 小児科
+slot_types:
+  - {id: night, name: 夜勤, shift: night, days: [weekday, saturday, holiday], count: 1}
+  - {id: day, name: 日勤, shift: day, days: [saturday, holiday], count: 1}
+gaikin:
+  block_same_day: true
+  block_day_before: true
+form:
+  mode: name
+  split_day_night: true
+rules:
+  - {type: min_gap, strength: hard, days: 2}
+  - {type: no_day_after_night, strength: hard}
+  - {type: fair_count, strength: strong, by_types: [night, day]}
+  - {type: avoid, strength: medium, member: 丸山十一, weekdays: [fri], types: [night]}

@@ -1,0 +1,12 @@
+# 土日も夜勤1枠・外勤なしの小さな病棟（架空）。いちばん基本の設定例です。
+name: 架空第一病院 小児科病棟
+slot_types:
+  - {id: night, name: 夜勤, shift: night, days: [weekday, saturday, holiday], count: 1}
+form:
+  mode: name
+rules:
+  - {type: min_gap, strength: hard, days: 2}
+  - {type: max_count, strength: hard, window: month, count: 4}
+  - {type: max_count, strength: medium, window: week, count: 1}
+  - {type: max_count, strength: strong, window: month, count: 1, categories: [saturday, holiday]}
+  - {type: fair_count, strength: strong, by: [weekday, saturday, holiday]}

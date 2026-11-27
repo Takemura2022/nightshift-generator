@@ -1,0 +1,6 @@
+id: 2027Q1
+label: 2027.1
+start: 2027-01-04
+end: 2027-01-31
+solver:
+  time_limit_sec: 20
