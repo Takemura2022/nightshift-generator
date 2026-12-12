@@ -9,14 +9,12 @@ from pathlib import Path
 
 from .check import check_all
 from .assignment_io import load_assignment, next_version, save_assignment
-from .codes import assign_codes
-from .config import ConfigError, load_facility, load_facility_roster, load_period
+from .config import ConfigError, load_facility, load_period
 from .export_xlsx import write_xlsx
 from .pii import RepoError, repo_root, scan_report, words_from
-from .form import build_form_spec, render_gs, write_excel_template
 from .report import render_report
 from .solve import Solution, solve
-from .unavailable import find_unavailable_file, read_unavailable
+from .unavailable import file_path, read_unavailable, write_template
 from .verify import verify
 
 
@@ -38,7 +36,7 @@ def _print_issues(issues) -> int:
 
 
 def _precheck(fdir: Path, period_id: str) -> bool:
-    """solve・form の前の点検。エラーがあれば check と同じ一覧を出して False。"""
+    """solve・template の前の点検。エラーがあれば check と同じ一覧を出して False。"""
     issues = check_all(fdir, period_id)
     if any(i.level == "error" for i in issues):
         _print_issues(issues)
@@ -59,20 +57,17 @@ def _cmd_solve(args) -> int:
 
     warnings: list[str] = []
     unav = {}
-    if facility.form.method != "none":
-        un_path, note = find_unavailable_file(fdir, period.id)
-        if un_path is not None:
+    if facility.unavailable.collect:
+        un_path = file_path(fdir, period.id)
+        if un_path.exists():
             try:
-                res = read_unavailable(un_path, facility.members, period, facility.form.mode)
+                res = read_unavailable(un_path, facility.members, period)
             except ValueError as e:
                 raise ConfigError(str(e)) from e
             unav, warnings = res.unavailable, list(res.warnings)
-            if note:
-                warnings.insert(0, note)
         else:
             warnings.append(
-                f"不可日のファイルが見つかりません（{fdir / 'input'} に unavailable_{period.id}.csv "
-                f"か unavailable_{period.id}.xlsx を置きます）。不可日なしで進めました")
+                f"不可日の CSV が見つかりません（{un_path} に置きます）。不可日なしで進めました")
 
     out_dir = Path(args.out) / period.id
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -128,78 +123,33 @@ def _cmd_check(args) -> int:
     return 1 if _print_issues(check_all(Path(args.facility), args.period)) else 0
 
 
-def _cmd_form(args) -> int:
+def _cmd_template(args) -> int:
     fdir = Path(args.facility)
     if not _precheck(fdir, args.period):
         return 1
     facility = load_facility(fdir)
     period = load_period(fdir, args.period)
-    method = facility.form.method
-    if method == "none":
-        print("この施設は不可日を集めない設定です（facility.yaml の form.method: none）。"
-              "集めるときは method を google か excel にしてください")
+    if not facility.unavailable.collect:
+        print("この施設は個人の不可日を聴取しない設定です（facility.yaml の unavailable.collect: false）。"
+              "聴取するときは true にしてください")
         return 0
-    if method == "excel":
-        return _form_excel(fdir, facility, period, args.deadline)
-    spec = build_form_spec(facility, period, deadline=args.deadline)
-    out_dir = Path(args.out) / period.id
-    out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"form_{period.id}.gs"
-    path.write_text(render_gs(spec), encoding="utf-8")
-    print(f"フォームの Apps Script を書き出しました：{path}")
-    print("貼り付けの手順：")
-    print("・1. ふだん使っているブラウザで script.google.com を開き、「新しいプロジェクト」を作る"
-          "（アプリに組み込まれたブラウザでは貼り付けができないことがある）")
-    print(f"・2. {path.name} の中身をすべてコピーして貼り付け、保存する"
-          "（テキストエディットやメモ帳で開いてコピーする。Mac のターミナルなら pbcopy < ファイル名）")
-    print("・3. 関数に createForm を選んで「実行」する")
-    print("・4. 初回だけ Google の許可画面が出る。「このアプリは Google で確認されていません」は、"
-          "自分で作ったスクリプトなので出る表示。「詳細」→「（プロジェクト名）（安全ではないページ）に移動」"
-          "→「すべて選択」にチェック→「続行」（または「次へ」）。画面ごとの説明は docs/forms.md の「初回の許可画面」")
-    print("・5. 「実行ログ」に出る回答用URLを配り、編集用URLは自分で控える")
-    for mem in facility.members:
-        if mem.input == "manual":
-            print(f"フォームの対象外（係が入力）：{mem.display}")
-    return 0
-
-
-def _form_excel(fdir: Path, facility, period, deadline) -> int:
-    path = fdir / "input" / f"unavailable_{period.id}.xlsx"
+    path = file_path(fdir, period.id)
     if path.exists():
         print(f"{path} はすでにあります。書き込み済みの内容を消さないよう、作り直しませんでした"
               "（作り直すときは、そのファイルを消すか名前を変えてから実行してください）")
         return 1
-    path.parent.mkdir(parents=True, exist_ok=True)
-    n = write_excel_template(facility, period, path, deadline=deadline)
-    print(f"不可日を書き込む Excel の表を作りました（{n}人分）：{path}")
-    print("・係がこの表に入れない日を書き込む（メールや紙で集めた内容を写す。回覧して書いてもらってもよい）")
-    print("・日付は 1/9 の形で書く。1つのセルに複数書くときは「,」で区切る。書き方はシート「書き方」")
-    print("・ファイル名と置き場所は変えない。書き終えたら check で読めるか確かめる")
+    shifts = {st.shift for st in facility.slot_types}
+    n = write_template(path, facility.members, day_and_night=shifts == {"day", "night"})
+    print(f"不可日を書き込む CSV のひな形を作りました（{n}人分）：{path}")
+    print("・集め方は自由です（メール・紙・Google フォーム・院内の仕組みなど）。集めた内容をこの CSV に書きます")
+    print("・Excel で開いて書き込み、保存するときは「CSV」の形のまま保存します")
+    print("・日付は 1/9 や 2027/1/9 の形。1つのセルに複数書くときは空白か「,」で区切る。1/9〜1/12 のような続いた日も書ける")
+    print("・1行に1日ずつ書く形（氏名,日付,区分）でもかまいません。書き方は docs/unavailable.md")
+    print("・書き終えたら check で読めるか確かめる")
     for mem in facility.members:
         if mem.input == "manual":
-            print(f"表の対象外（roster.yaml の available_dates で入力）：{mem.display}")
+            print(f"CSV の対象外（roster.yaml の available_dates で入力）：{mem.display}")
     return 0
-
-
-def _cmd_codes(args) -> int:
-    roster = Path(args.facility) / "roster.yaml"
-    if args.list:
-        pairs = _assigned_pairs(roster)
-        if not pairs:
-            print("まだコードがありません。先に python -m tochoku codes を実行してください")
-            return 0
-        for name, code in pairs:
-            print(f"{name},{code}")
-        return 0
-    before = {m.name for m in load_facility_roster(roster) if m.code}
-    pairs = assign_codes(roster)
-    new = sum(1 for n, _ in pairs if n not in before)
-    print(f"コードを{new}人に新しく振りました（全{len(pairs)}人）。配布用は --list で表示できます")
-    return 0
-
-
-def _assigned_pairs(roster: Path) -> list[tuple[str, str]]:
-    return [(m.name, m.code) for m in load_facility_roster(roster) if m.code]
 
 
 def _cmd_pii_check(args) -> int:
@@ -255,7 +205,7 @@ class JaArgumentParser(argparse.ArgumentParser):
         else:
             text = f"引数が正しくありません：{message}"
         print(text, file=sys.stderr)
-        print("使い方：python -m tochoku <命令> …（命令：solve = 求解、check = 設定の点検、form = フォーム書き出し、codes = コード発行、pii-check = 公開前の個人名チェック）",
+        print("使い方：python -m tochoku <命令> …（命令：solve = 求解、check = 設定の点検、template = 不可日 CSV のひな形、pii-check = 公開前の個人名チェック）",
               file=sys.stderr)
         print("命令ごとの案内：python -m tochoku <命令> --help", file=sys.stderr)
         raise SystemExit(1)
@@ -278,16 +228,10 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--facility", required=True, help="facility.yaml などがあるフォルダ")
     c.add_argument("--period", help="期間 id。付けると期間に関わる点検も行う")
     c.set_defaults(func=_cmd_check)
-    f = sub.add_parser("form", help="不可日を集める準備（Googleフォームの Apps Script か、係が書き込む Excel の表）")
+    f = sub.add_parser("template", help="不可日を書き込む CSV のひな形を facility/input/ に作る")
     f.add_argument("--facility", required=True, help="facility.yaml などがあるフォルダ")
     f.add_argument("--period", required=True, help="期間 id（period_<id>.yaml）")
-    f.add_argument("--out", default="output", help="出力先（既定 output）")
-    f.add_argument("--deadline", help="締切の表記（例 12/10(木) 17時）")
-    f.set_defaults(func=_cmd_form)
-    k = sub.add_parser("codes", help="匿名コードを振る")
-    k.add_argument("--facility", required=True, help="facility.yaml などがあるフォルダ")
-    k.add_argument("--list", action="store_true", help="配布用に「氏名,コード」を表示する（書き込まない）")
-    k.set_defaults(func=_cmd_codes)
+    f.set_defaults(func=_cmd_template)
     pc = sub.add_parser("pii-check", help="公開前に、git 管理下のファイルに個人名が残っていないか調べる")
     pc.add_argument("--roster", help="roster.yaml（name と display を調べる語にする）")
     pc.add_argument("--words", help="調べる語のファイル（1行1語、# はコメント）")

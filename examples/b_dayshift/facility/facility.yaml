@@ -7,9 +7,8 @@ slot_types:
 gaikin:
   block_same_day: true
   block_day_before: true
-form:
-  mode: name
-  split_day_night: true
+unavailable:
+  collect: true   # 個人の不可日を聴取する（input/unavailable_<期間id>.csv で受け取る）
 rules:
   - {type: min_gap, strength: hard, days: 2}
   - {type: no_day_after_night, strength: hard}

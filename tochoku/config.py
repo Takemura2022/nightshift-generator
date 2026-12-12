@@ -9,7 +9,7 @@ import yaml
 
 from .calendar import WEEKDAY_CODES
 from .model import (
-    Facility, FormSettings, GaikinSettings, Member, Period, RuleSpec, SlotType, Strength,
+    Facility, GaikinSettings, Member, Period, RuleSpec, SlotType, Strength, UnavailableSettings,
 )
 
 CATEGORIES = ("weekday", "saturday", "holiday")
@@ -21,22 +21,33 @@ class ConfigError(Exception):
 
 
 # 書いてよいキーの一覧（知らないキーは check がエラーにする）
-FACILITY_KEYS = frozenset({"name", "slot_types", "rules", "gaikin", "form"})
+FACILITY_KEYS = frozenset({"name", "slot_types", "rules", "gaikin", "unavailable"})
 SLOT_TYPE_KEYS = frozenset({"id", "name", "shift", "days", "count", "dates", "ignore_gaikin"})
 GAIKIN_KEYS = frozenset({"block_same_day", "block_day_before"})
-FORM_KEYS = frozenset({"mode", "split_day_night", "method"})
+UNAVAILABLE_KEYS = frozenset({"collect"})
 ROSTER_KEYS = frozenset({"members"})
 MEMBER_KEYS = frozenset({
     "name", "display", "year", "groups", "slot_types", "multiplier", "max_per_month",
-    "max_total", "gaikin", "external", "available_dates", "code", "input"})
+    "max_total", "gaikin", "external", "available_dates", "input"})
 PERIOD_KEYS = frozenset({
     "id", "label", "start", "end", "holidays_extra", "holidays_internal", "holidays_exclude",
-    "rules", "solver", "form_since"})
+    "rules", "solver"})
 SOLVER_KEYS = frozenset({"time_limit_sec"})
+
+
+# 以前の版で使っていたキー。不可日は Google フォームではなく CSV で受け取るようになった
+RETIRED_KEYS = {
+    "form": "「form」は使わなくなりました。不可日を聴取するなら unavailable: {collect: true}、"
+            "聴取しないなら unavailable: {collect: false} に書き換えてください",
+    "code": "匿名コードは使わなくなりました（不可日は CSV に氏名で書きます）。code を消してください",
+    "form_since": "「form_since」は使わなくなりました。消してください",
+}
 
 
 def unknown_key_message(key, allowed) -> str:
     """知らないキーの説明。近い名前があれば「もしかして」を添える。"""
+    if key in RETIRED_KEYS:
+        return RETIRED_KEYS[key]
     near = get_close_matches(str(key), sorted(allowed), n=1, cutoff=0.6)
     hint = f"（もしかして：{near[0]}）" if near else f"（使えるキー：{'・'.join(sorted(allowed))}）"
     return f"「{key}」は使えないキーです{hint}"
@@ -61,7 +72,7 @@ def key_issues(facility_dir: Path, period_id: str | None = None) -> list[tuple[s
     for i, st in enumerate(sts if isinstance(sts, list) else []):
         out += _unknown(st, SLOT_TYPE_KEYS, f"facility.yaml slot_types[{i}]")
     out += _unknown(fd.get("gaikin"), GAIKIN_KEYS, "facility.yaml gaikin")
-    out += _unknown(fd.get("form"), FORM_KEYS, "facility.yaml form")
+    out += _unknown(fd.get("unavailable"), UNAVAILABLE_KEYS, "facility.yaml unavailable")
     try:
         rd = _read(fdir / "roster.yaml")
     except ConfigError:
@@ -223,9 +234,11 @@ def _member(m, i: int, fname: str) -> Member:
     st = _strs(m.get("slot_types"), fname, f"{where} の slot_types", True)
     av = m.get("available_dates")
     av = None if av is None else _dates(av, fname, f"{where} の available_dates")
-    inp = m.get("input", "form")
-    if inp not in ("form", "manual"):
-        raise ConfigError(f"{fname} の {where} の input は form か manual にしてください")
+    inp = m.get("input", "csv")
+    if inp == "form":  # 以前の版の書き方
+        inp = "csv"
+    if inp not in ("csv", "manual"):
+        raise ConfigError(f"{fname} の {where} の input は csv か manual にしてください")
     return Member(
         name=name,
         display=str(m.get("display") or ""),
@@ -238,7 +251,6 @@ def _member(m, i: int, fname: str) -> Member:
         gaikin=frozenset(_strs(m.get("gaikin"), fname, f"{where} の gaikin")),
         external=bool(m.get("external", False)),
         available_dates=None if av is None else frozenset(av),
-        code=None if m.get("code") is None else str(m["code"]),
         input=inp,
     )
 
@@ -260,22 +272,18 @@ def load_facility(dir: Path) -> Facility:
     members = [_member(m, i, "roster.yaml")
                for i, m in enumerate(_list(rd, "members", "roster.yaml"))]
     g = _dict(fd.get("gaikin"), "facility.yaml", "gaikin")
-    f = _dict(fd.get("form"), "facility.yaml", "form")
+    u = _dict(fd.get("unavailable"), "facility.yaml", "unavailable")
     gaikin = GaikinSettings(bool(g.get("block_same_day", True)),
                             bool(g.get("block_day_before", True)))
-    form = FormSettings(f.get("mode", "name"), bool(f.get("split_day_night", False)),
-                        f.get("method", "google"))
-    if form.mode not in ("name", "code"):
-        raise ConfigError("facility.yaml の form.mode は name か code にしてください")
-    if form.method not in ("google", "excel", "none"):
-        raise ConfigError("facility.yaml の form.method は google・excel・none のどれかにしてください")
-    return Facility(name, slot_types, members, rules, gaikin, form)
+    collect = u.get("collect", True)
+    if not isinstance(collect, bool):
+        raise ConfigError("facility.yaml の unavailable.collect は true（聴取する）か false（聴取しない）にしてください")
+    return Facility(name, slot_types, members, rules, gaikin, UnavailableSettings(collect))
 
 
 def load_period(dir: Path, period_id: str) -> Period:
     fname = f"period_{period_id}.yaml"
     d = _read(Path(dir) / fname)
-    fs = d.get("form_since")
     dl = lambda k: _dates(d.get(k), fname, k)  # noqa: E731
     return Period(
         id=str(d.get("id", period_id)),
@@ -288,5 +296,4 @@ def load_period(dir: Path, period_id: str) -> Period:
         rules=_rules(_list(d, "rules", fname, required=False), fname),
         time_limit_sec=_int(_dict(d.get("solver"), fname, "solver").get("time_limit_sec", 300),
                             fname, "solver.time_limit_sec"),
-        form_since=None if fs is None else _date(fs, fname, "form_since"),
     )

@@ -61,17 +61,17 @@ def test_bad_yaml_message(tmp_path):
 def test_load_period(tmp_path):
     (tmp_path / "period_2027q1.yaml").write_text(
         "id: 2027q1\nlabel: 1-3月\nstart: 2027-01-04\nend: 2027-03-31\n"
-        "holidays_internal: [2027-01-02]\nform_since: 2026-11-01\n"
+        "holidays_internal: [2027-01-02]\n"
         "rules:\n  - {type: x, strength: weak}\n", encoding="utf-8")
     p = load_period(tmp_path, "2027q1")
     assert p.start == date(2027, 1, 4) and p.holidays_internal == [date(2027, 1, 2)]
-    assert p.form_since == date(2026, 11, 1) and p.rules[0].strength.weight == 300
+    assert p.rules[0].strength.weight == 300
     assert p.time_limit_sec == 300
 
 
 def test_helpers_accept_strings():
-    p = make_period(form_since="2026-11-01")
-    assert p.start == date(2027, 1, 4) and p.form_since == date(2026, 11, 1)
+    p = make_period()
+    assert p.start == date(2027, 1, 4)
     assert spec("t", "hard").strength == Strength.parse("hard")
 
 

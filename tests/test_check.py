@@ -54,16 +54,28 @@ def test_config_error_is_single_error(tmp_path):
     assert len(iss) == 1 and iss[0].level == "error"
 
 
-def test_code_mode_missing_code(tmp_path):
-    write_facility(tmp_path, form={"mode": "code"})
-    assert any("codes を実行" in i.message for i in check_all(tmp_path, None))
+def test_retired_keys_explain_what_to_write(tmp_path):
+    write_facility(tmp_path, members=[{"name": "青木太郎", "year": 10, "code": "KA3C"}])
+    p = tmp_path / "facility.yaml"
+    p.write_text(p.read_text(encoding="utf-8").replace("unavailable:", "form:"), encoding="utf-8")
+    write_period(tmp_path, form_since="2026-11-01")
+    msgs = " / ".join(i.message for i in check_all(tmp_path, "2027Q1") if i.level == "error")
+    assert "unavailable: {collect: true}" in msgs
+    assert "匿名コードは使わなくなりました" in msgs
+    assert "「form_since」は使わなくなりました" in msgs
 
 
-def test_code_mode_duplicate_code(tmp_path):
-    ms = [{"name": "青木太郎", "year": 10, "display": "青木", "code": "AAAA"},
-          {"name": "石田花子", "year": 8, "display": "石田", "code": "aaaa"}]
-    write_facility(tmp_path, members=ms, form={"mode": "code"})
-    assert any("コード" in i.message and "AAAA" in i.message.upper() for i in check_all(tmp_path, None))
+def test_missing_csv_is_warning_when_collecting(tmp_path):
+    write_facility(tmp_path)
+    write_period(tmp_path)
+    ws = [i for i in check_all(tmp_path, "2027Q1")]
+    assert len(ws) == 1 and ws[0].level == "warning" and "template" in ws[0].message
+
+
+def test_bad_collect_value_is_error(tmp_path):
+    write_facility(tmp_path, unavailable={"collect": "yes"})
+    iss = check_all(tmp_path, None)
+    assert iss and "true（聴取する）か false（聴取しない）" in iss[0].message
 
 
 def test_period_start_after_end(tmp_path):
@@ -112,7 +124,7 @@ def test_warning_manual_external_without_dates(tmp_path):
 
 
 def test_clean_config_has_no_issues(tmp_path):
-    write_facility(tmp_path)
+    write_facility(tmp_path, unavailable={"collect": False})
     write_period(tmp_path)
     assert check_all(tmp_path, "2027Q1") == []
 
@@ -197,11 +209,3 @@ def test_tracked_roster_in_examples_no_warning(tmp_path):
     assert not any("Git の追跡対象" in i.message for i in check_all(d, None))
 
 
-def test_code_with_chars_outside_alphabet_warns(tmp_path):
-    ms = [{"name": "青木太郎", "year": 10, "display": "青木", "code": "K101"},
-          {"name": "石田花子", "year": 8, "display": "石田", "code": "ka3c"}]
-    write_facility(tmp_path, members=ms, form={"mode": "code"})
-    iss = check_all(tmp_path, None)
-    w = [i for i in iss if i.level == "warning" and "K101" in i.message]
-    assert w and "使えない文字" in w[0].message
-    assert not any("ka3c" in i.message.lower() for i in iss if "使えない文字" in i.message)

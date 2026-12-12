@@ -14,7 +14,6 @@ from helpers import make_facility, make_period, night_only, weekend_day, write_c
 from tochoku.build import ineligible_reason, period_holidays
 from tochoku.check import check_all
 from tochoku.cli import build_parser, main
-from tochoku.codes import assign_codes
 from tochoku.config import ConfigError, load_period
 from tochoku.model import Member, RuleSpec, Slot, Strength
 from tochoku.rules import load_rule
@@ -51,13 +50,13 @@ def test_solve_forbid_display_name_no_traceback(tmp_path, capsys):
     assert "名簿にいません" in capsys.readouterr().out
 
 
-def test_form_stops_on_check_error(tmp_path, capsys):
+def test_template_stops_on_check_error(tmp_path, capsys):
     write_facility(tmp_path, rules=[{"type": "restrict", "strength": "medium", "weekdays": ["sat"]}])
     write_period(tmp_path)
-    rc = main(["form", "--facility", str(tmp_path), "--period", "2027Q1", "--out", str(tmp_path / "out")])
+    rc = main(["template", "--facility", str(tmp_path), "--period", "2027Q1"])
     assert rc == 1
     assert "【エラー】" in capsys.readouterr().out
-    assert not list((tmp_path / "out").rglob("*.gs"))
+    assert not (tmp_path / "input").exists()
 
 
 # ---- C2：知らないキー ----
@@ -92,12 +91,12 @@ def test_unknown_facility_top_and_sections(tmp_path):
     p = tmp_path / "facility.yaml"
     d = yaml.safe_load(p.read_text(encoding="utf-8"))
     d["gaikn"] = {"block_same_day": False}
-    d["form"] = {"mode": "name", "split_daynight": True}
+    d["unavailable"] = {"colect": True}
     d["slot_types"][0]["ignore_gaikn"] = True
     p.write_text(yaml.safe_dump(d, allow_unicode=True), encoding="utf-8")
     msgs = " / ".join(i.message for i in _errors(check_all(tmp_path, None)))
     assert "もしかして：gaikin" in msgs
-    assert "もしかして：split_day_night" in msgs
+    assert "もしかして：collect" in msgs
     assert "もしかして：ignore_gaikin" in msgs
 
 
@@ -188,14 +187,14 @@ def test_check_reads_unavailable_csv(tmp_path):
     p.rename(tmp_path / "input" / "unavailable_2027Q1.csv")
     ws = [i.message for i in _warnings(check_all(tmp_path, "2027Q1"))]
     assert any("名簿にない名前「髙橋太郎」" in w for w in ws)
-    no_ans = [w for w in ws if w.startswith("回答がありません")]
+    no_ans = [w for w in ws if w.startswith("CSV に名前がありません")]
     assert len(no_ans) == 1 and "石田" in no_ans[0] and "上野" in no_ans[0]
     assert "青木" not in no_ans[0] and "応援A" not in no_ans[0]
 
 
-def test_forms_doc_says_check_reads_csv():
-    text = (Path(__file__).resolve().parents[1] / "docs" / "forms.md").read_text(encoding="utf-8")
-    assert "回答がありません" in text
+def test_unavailable_doc_says_check_reads_csv():
+    text = (Path(__file__).resolve().parents[1] / "docs" / "unavailable.md").read_text(encoding="utf-8")
+    assert "CSV に名前がありません" in text
 
 
 # ---- I5：日付1つ・一覧でない値 ----
@@ -246,34 +245,6 @@ def test_c_support_total_spread():
     assert max(vals) - min(vals) <= 2, dict(zip(plain, vals))
 
 
-# ---- M2：codes がコメントと一行形式を残す ----
-
-def test_codes_keep_comments_and_flow_style(tmp_path):
-    src = ("# 名簿のコメント\n"
-           "members:\n"
-           "  # 上級医\n"
-           "  - {name: 青木太郎, display: 青木, year: 10, groups: [上級医]}\n"
-           "  - {name: 石田花子, display: 石田, year: 8, code: KA3C}\n"
-           "  - name: 上野次郎   # ブロック形式\n"
-           "    year: 6\n"
-           "  - {name: 江口三郎, year: 4,\n"
-           "     groups: [救急]}\n")
-    p = tmp_path / "roster.yaml"
-    p.write_text(src, encoding="utf-8")
-    pairs = dict(assign_codes(p))
-    text = p.read_text(encoding="utf-8")
-    assert "# 名簿のコメント" in text and "# 上級医" in text and "# ブロック形式" in text
-    assert "公開しないでください" in text
-    assert "- {name: 青木太郎, display: 青木, year: 10, groups: [上級医], code: " in text
-    assert pairs["石田花子"] == "KA3C"
-    data = yaml.safe_load(text)
-    codes = [m["code"] for m in data["members"]]
-    assert all(codes) and len(set(codes)) == 4
-    # 2回目は何も変えない
-    assign_codes(p)
-    assert p.read_text(encoding="utf-8") == text
-
-
 # ---- M3・M4：README ----
 
 def test_readme_examples_and_windows():
@@ -302,15 +273,6 @@ def test_xlsx_filename_safe(tmp_path, mini):
     assert rc == 0
     names = [x.name for x in (tmp_path / "2027Q1").glob("*.xlsx")]
     assert names and not any(ch in names[0] for ch in ':*?"<>|')
-
-
-# ---- M7：Apps Script でメールを集めない ----
-
-def test_form_script_does_not_collect_email():
-    from tochoku.form import build_form_spec, render_gs
-    f = make_facility()
-    gs = render_gs(build_form_spec(f, make_period(), deadline=None))
-    assert "setCollectEmail(false)" in gs
 
 
 # ---- M9：期間中に一度もない枠 ----

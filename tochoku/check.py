@@ -11,11 +11,10 @@ from typing import Literal
 
 from .build import expand_slots, ineligible_reason, period_holidays
 from .calendar import WEEKDAY_CODES
-from .codes import CODE_ALPHABET
 from .config import ConfigError, key_issues, load_facility, load_period
 from .model import Facility, Period, RuleSpec
 from .rules import LIST_PARAMS, load_rule
-from .unavailable import Unavailability, find_unavailable_file, read_unavailable
+from .unavailable import Unavailability, file_path, read_unavailable
 
 
 @dataclass
@@ -127,25 +126,10 @@ def check_all(facility_dir: Path, period_id: str | None) -> list[Issue]:
                 "warning", where,
                 f"{m.name}さんは input: manual の外部応援ですが available_dates がありません"
                 "（全日入れる扱いになります）"))
-
-    # 匿名コード
-    if facility.form.mode == "code":
-        none = [m.name for m in facility.members if not m.code]
-        if none:
+        if m.input == "manual" and not facility.unavailable.collect:
             issues.append(Issue(
-                "error", "roster.yaml",
-                f"form.mode が code ですが、コードのない人がいます（{'・'.join(none)}）。"
-                "python -m tochoku codes を実行してください"))
-        for m in facility.members:
-            if m.code and any(ch not in CODE_ALPHABET for ch in m.code.upper()):
-                issues.append(Issue(
-                    "warning", "roster.yaml",
-                    f"コード「{m.code}」に、見間違えやすいため codes が使わない文字が含まれています"
-                    "（使えない文字：数字の 0・1・2・5・8 や B・I・O・S・Z）。配るなら使えない文字を含まない"
-                    "コードに直してください"))
-        for c, n in Counter(m.code.upper() for m in facility.members if m.code).items():
-            if n > 1:
-                issues.append(Issue("error", "roster.yaml", f"コード「{c}」が{n}人に付いています"))
+                "warning", where,
+                "不可日を聴取しない設定（unavailable.collect: false）なので、input: manual は意味がありません"))
 
     # ルール
     dummy = Period("-", "-", date(1900, 1, 1), date(2200, 1, 1))
@@ -168,23 +152,25 @@ def check_all(facility_dir: Path, period_id: str | None) -> list[Issue]:
 
 
 def _answers(fdir: Path, facility: Facility, period: Period) -> list[Issue]:
-    """不可日のファイル（CSV か Excel）があれば読み、読めない回答と、回答のない人を【注意】にする。"""
-    if facility.form.method == "none":
+    """不可日 CSV があれば読み、読めない書き方と、CSV に名前のない人を【注意】にする。"""
+    if not facility.unavailable.collect:
         return []
-    path, note = find_unavailable_file(fdir, period.id)
-    if path is None:
-        return []
+    path = file_path(fdir, period.id)
     where = f"input/{path.name}"
+    if not path.exists():
+        return [Issue("warning", where,
+                      f"不可日の CSV がまだありません（{path} に置きます。"
+                      f"ひな形は python -m tochoku template で作れます）")]
     try:
-        res = read_unavailable(path, facility.members, period, facility.form.mode)
-    except Exception as e:  # 壊れた Excel なども、点検の一覧に出して止める
-        return [Issue("error", where, f"不可日のファイルを読み込めません：{e}")]
-    out = [Issue("warning", where, note)] if note else []
-    out += [Issue("warning", where, w) for w in res.warnings]
+        res = read_unavailable(path, facility.members, period)
+    except Exception as e:  # 壊れた CSV なども、点検の一覧に出して止める
+        return [Issue("error", where, f"不可日の CSV を読み込めません：{e}")]
+    out = [Issue("warning", where, w) for w in res.warnings]
     missing = [m.display for m in facility.members
-               if m.input == "form" and m.name not in res.answered]
+               if m.input == "csv" and m.name not in res.answered]
     if missing:
-        out.append(Issue("warning", where, f"回答がありません：{'・'.join(missing)}"))
+        out.append(Issue("warning", where,
+                         f"CSV に名前がありません（不可日なしとして扱います）：{'・'.join(missing)}"))
     return out
 
 

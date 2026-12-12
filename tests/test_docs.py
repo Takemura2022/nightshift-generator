@@ -29,7 +29,7 @@ def test_readme_no_dash_bullets():
 
 def test_readme_author_and_license():
     text = _read("README.md")
-    assert "作者：竹村豊（近畿大学）" in text and "MIT" in text
+    assert "作者：Yutaka Takemura" in text and "MIT" in text
 
 
 def test_skills_point_to_docs():
@@ -53,18 +53,18 @@ def test_interview_asks_external_support():
 
 def test_interview_mentions_key_settings():
     text = _read("docs/setup-interview.md")
-    for w in ("block_day_before", "python -m tochoku check", "python -m tochoku codes", "facility/"):
+    for w in ("block_day_before", "python -m tochoku check", "python -m tochoku template", "facility/"):
         assert w in text
 
 
-def test_forms_doc_mentions_pre_commit():
-    text = _read("docs/forms.md")
+def test_unavailable_doc_mentions_pre_commit():
+    text = _read("docs/unavailable.md")
     assert "pii-check --staged" in text and "--history" in text and "pre-commit" in text
 
 
 def test_docs_name_the_real_commands():
     text = _read("docs/next-term.md")
-    for w in ("--pin-from", "--unpin-dates", "--from-assignment", "form", "check", "solve"):
+    for w in ("--pin-from", "--unpin-dates", "--from-assignment", "template", "check", "solve"):
         assert w in text
 
 
@@ -97,14 +97,22 @@ def test_docs_have_no_forbidden_words():
         assert not [w for w in words if w in t], p
 
 
-def test_interview_asks_need_before_method():
+def test_interview_asks_whether_to_collect_and_points_to_csv():
     text = _read("docs/setup-interview.md")
-    need, how = text.index("### 8-1. 不可日を集める必要があるか"), text.index("### 8-2. 集め方")
-    assert need < how and "`excel`" in text and "`none`" in text
+    sec = text[text.index("## 8. "):text.index("## 9. ")]
+    assert "collect: true" in sec and "collect: false" in sec and "docs/unavailable.md" in sec
+    for old in ("method", "mode: code", "codes", "form:"):
+        assert old not in sec
 
 
-def test_forms_doc_explains_google_consent_screens():
-    text = _read("docs/forms.md")
-    for w in ("初回の許可画面", "このアプリは Google で確認されていません", "安全ではないページ",
-              "すべて選択", "管理者によってブロック"):
-        assert w in text
+def test_unavailable_doc_shows_both_csv_shapes():
+    text = _read("docs/unavailable.md")
+    assert "氏名,不可日,日勤だけ不可,夜勤だけ不可" in text and "氏名,日付,区分" in text
+    assert "python -m tochoku template" in text
+
+
+def test_docs_no_longer_mention_removed_commands():
+    for rel in ("README.md", "AGENTS.md", "docs/setup-interview.md", "docs/next-term.md"):
+        t = _read(rel)
+        for old in ("tochoku form", "tochoku codes", "docs/forms.md", "form.method", "form.mode"):
+            assert old not in t, (rel, old)

@@ -29,7 +29,7 @@ def test_example_end_to_end(tmp_path, ex):
 
 def test_c_support_warnings(tmp_path):
     _, md = _solve(tmp_path, "c_support")
-    assert "名簿にないコード" in md and "2回" in md
+    assert "名簿にない名前「髙橋一郎」" in md
 
 
 def test_examples_have_no_real_names():

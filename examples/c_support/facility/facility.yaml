@@ -1,10 +1,10 @@
 # 平日の夜勤は2名・土日祝は1名。上級医のグループがあり、外部応援の医師も入る病棟（架空）。
-# 回答は氏名ではなく匿名コードで集める方式（roster.yaml の code と回答CSVのコードを突き合わせます）。
+# 不可日の CSV は「1行に1日」の形（氏名,日付,区分）で書いた例です。
 name: 架空第三病院 小児科
 slot_types:
   - {id: night, name: 夜勤, shift: night, days: [weekday, saturday, holiday], count: {weekday: 2, saturday: 1, holiday: 1}}
-form:
-  mode: code
+unavailable:
+  collect: true   # 個人の不可日を聴取する（input/unavailable_<期間id>.csv で受け取る）
 rules:
   - {type: min_gap, strength: hard, days: 2}
   # 1人あたり月6回まで（上級医は毎日必要なので a_basic より多めに許す）

@@ -27,24 +27,17 @@ rules:
   - {type: forbid, strength: hard, member: 医師03, dates: [2027-04-01], reason: 前の期間の最終日の夜勤明け}
 ```
 
-3. 名簿の出入りは `facility/roster.yaml` を直す。コード方式（`form.mode: code`）なら、新しく入った人にだけ `python -m tochoku codes --facility facility` でコードを振り、その人にだけ個別に知らせる
+3. 名簿の出入りは `facility/roster.yaml` を直す
 4. `python -m tochoku check --facility facility --period <新ID>` を実行し、エラー 0 件にする。注意が出たら係に確認する
 
-## 3. 不可日アンケート
+## 3. 不可日の CSV
 
-`facility.yaml` の `form.method` で手順が変わる。`none`（集めない）なら、この章は飛ばす。集め方を変えたいと言われたら、`docs/setup-interview.md` の 8 章に沿って聞き直す。
+`facility.yaml` の `unavailable.collect` が `false`（個人の不可日を聴取しない）なら、この章は飛ばす。聴取するかどうかを変えたいと言われたら、`docs/setup-interview.md` の 8 章に沿って聞き直す。
 
-`google` のとき：
-1. `python -m tochoku form --facility facility --period <新ID> --deadline "締切の表記"` で `output/<新ID>/form_<新ID>.gs` を書き出す
-2. Apps Script への貼り方、フォームの URL の配り方は `docs/forms.md`。新しいプロジェクトで作ると、初回と同じ許可画面が出る。出たら「初回の許可画面」の順に案内する
-3. 締切のあと、回答のスプレッドシートを CSV にして `facility/input/unavailable_<新ID>.csv` に置く（前の回答と混ざらないよう、期間ファイルの `form_since` に受付開始日を書いてもよい）
-
-`excel` のとき：
-1. `python -m tochoku form --facility facility --period <新ID>` で `facility/input/unavailable_<新ID>.xlsx` を作る
-2. 係が入れない日を書き込んで保存する（書き方は `docs/forms.md` の「Excel の表で集める」）
-
-どちらのときも：
-4. `input: manual` の人（外部応援など）の不可日は、roster.yaml の `available_dates` を直す
+1. 施設のいつもの方法で不可日を集める（キットは集め方を決めない）
+2. 必要なら `python -m tochoku template --facility facility --period <新ID>` で、名簿の人が並んだひな形 `facility/input/unavailable_<新ID>.csv` を作る（すでにあるときは作り直さない）
+3. 集めた内容を CSV に書いて、`facility/input/unavailable_<新ID>.csv` に置く。書き方は `docs/unavailable.md` の「CSV の書き方」（1行に1人・1行に1日のどちらでもよい）
+4. `input: manual` の人（外部応援など）の入れる日は、roster.yaml の `available_dates` を直す
 
 ## 4. 求解
 
@@ -68,7 +61,7 @@ python -m tochoku solve --facility facility --period <新ID>
 レポートを開いて、係に日本語で次の順に説明する。
 
 ・結果：「最適解」なら最良の解。「実用解（時間切れ）」なら、時間を延ばせばよくなるかもしれない（`--time-limit` を増やす）。「解なし」ならルールが同時に守れない
-・入力の注意：回答が読めなかった・名簿にない名前・回答が複数回あった、など。内容を係に確認する
+・入力の注意：不可日の CSV の日付が読めなかった・名簿にない名前・CSV に名前がない人、など。内容を係に確認する
 ・検証：「違反なし」なら、不可日・外勤・担当外などに反した割当はない
 ・埋まらなかった枠：人が足りない日。理由（その日に入れない人と事情）が人ごとに出る
 ・同時に守れないルール：「解なし」のとき、どのルールをゆるめれば解けるかの手がかり。`hard` を `strong` に下げる、上限を増やす、など

@@ -84,8 +84,8 @@ class Member:
     gaikin: frozenset[str] = frozenset()
     external: bool = False
     available_dates: frozenset[date] | None = None
-    code: str | None = None
-    input: Literal["form", "manual"] = "form"
+    # csv：不可日 CSV で受け取る／manual：CSV に載せず available_dates で入れる日を書く（外部応援など）
+    input: Literal["csv", "manual"] = "csv"
 
     def __post_init__(self) -> None:
         if not self.display:
@@ -101,11 +101,9 @@ class GaikinSettings:
 
 
 @dataclass
-class FormSettings:
-    mode: Literal["name", "code"] = "name"
-    split_day_night: bool = False
-    # 不可日の集め方：google（Googleフォーム）／excel（係が Excel の表にまとめる）／none（集めない）
-    method: Literal["google", "excel", "none"] = "google"
+class UnavailableSettings:
+    # 個人の不可日を聴取するか。聴取するなら facility/input/unavailable_<期間id>.csv で受け取る
+    collect: bool = True
 
 
 @dataclass
@@ -115,7 +113,7 @@ class Facility:
     members: list[Member]
     rules: list[RuleSpec]
     gaikin: GaikinSettings = field(default_factory=GaikinSettings)
-    form: FormSettings = field(default_factory=FormSettings)
+    unavailable: UnavailableSettings = field(default_factory=UnavailableSettings)
 
 
 @dataclass
@@ -129,4 +127,3 @@ class Period:
     holidays_exclude: list[date] = field(default_factory=list)
     rules: list[RuleSpec] = field(default_factory=list)
     time_limit_sec: int = 300
-    form_since: date | None = None

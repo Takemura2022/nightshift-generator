@@ -55,7 +55,26 @@ def test_pin_from_with_unpin(tmp_path, mini):
 
 def test_missing_csv_warns(tmp_path, mini):
     _solve(mini, tmp_path)
-    assert "不可日のファイルが見つかりません" in (tmp_path / "2027Q1" / "report_2027Q1_v1.md").read_text(encoding="utf-8")
+    assert "不可日の CSV が見つかりません" in (tmp_path / "2027Q1" / "report_2027Q1_v1.md").read_text(encoding="utf-8")
+
+
+def test_no_csv_warning_when_not_collecting(tmp_path, mini):
+    f = mini / "facility" / "facility.yaml"
+    f.write_text(f.read_text(encoding="utf-8").replace("collect: true", "collect: false"), encoding="utf-8")
+    _solve(mini, tmp_path)
+    assert "不可日" not in (tmp_path / "2027Q1" / "report_2027Q1_v1.md").read_text(encoding="utf-8")
+
+
+def test_template_command(tmp_path, mini, capsys):
+    fdir = mini / "facility"
+    assert main(["template", "--facility", str(fdir), "--period", "2027Q1"]) == 0
+    p = fdir / "input" / "unavailable_2027Q1.csv"
+    assert p.read_text(encoding="utf-8-sig").startswith("氏名,不可日\n")
+    assert "ひな形を作りました" in capsys.readouterr().out
+    # 2回目は上書きしない
+    p.write_text("氏名,不可日\n書いた内容,1/9\n", encoding="utf-8")
+    assert main(["template", "--facility", str(fdir), "--period", "2027Q1"]) == 1
+    assert "書いた内容" in p.read_text(encoding="utf-8")
 
 
 def test_config_error_exit_code(tmp_path, capsys):

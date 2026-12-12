@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date
 
 from tochoku.model import (
-    Facility, FormSettings, GaikinSettings, Member, Period, RuleSpec, SlotType, Strength,
+    Facility, GaikinSettings, Member, Period, RuleSpec, SlotType, Strength, UnavailableSettings,
 )
 
 
@@ -50,7 +50,7 @@ def make_facility(members: list[Member] | None = None,
         members=members if members is not None else _members_fn(5),
         rules=rules or [],
         gaikin=kw.pop("gaikin", GaikinSettings()),
-        form=kw.pop("form", FormSettings()),
+        unavailable=kw.pop("unavailable", UnavailableSettings()),
         **kw,
     )
 
@@ -58,8 +58,6 @@ def make_facility(members: list[Member] | None = None,
 def make_period(start="2027-01-04", end="2027-01-31", **kw) -> Period:
     for k in ("holidays_extra", "holidays_internal", "holidays_exclude"):
         kw[k] = [_d(x) for x in kw.get(k, [])]
-    if kw.get("form_since") is not None:
-        kw["form_since"] = _d(kw["form_since"])
     return Period(id=kw.pop("id", "t"), label=kw.pop("label", "テスト"),
                   start=_d(start), end=_d(end), **kw)
 
@@ -75,7 +73,7 @@ def write_csv(tmp, rows):
     return p
 
 
-def write_facility(tmp, members=None, rules=None, form=None, slot_types=None):
+def write_facility(tmp, members=None, rules=None, unavailable=None, slot_types=None):
     """facility.yaml と roster.yaml を tmp に書いて tmp を返す（既定は夜勤のみ・架空の3名）。"""
     import yaml
     if members is None:
@@ -86,7 +84,7 @@ def write_facility(tmp, members=None, rules=None, form=None, slot_types=None):
         slot_types = [{"id": "night", "name": "夜勤", "shift": "night",
                        "days": ["weekday", "saturday", "holiday"], "count": 1}]
     fac = {"name": "試験用病院", "slot_types": slot_types, "rules": rules or [],
-           "form": form or {"mode": "name"}}
+           "unavailable": unavailable or {"collect": True}}
     (tmp / "facility.yaml").write_text(yaml.safe_dump(fac, allow_unicode=True), encoding="utf-8")
     (tmp / "roster.yaml").write_text(yaml.safe_dump({"members": members}, allow_unicode=True),
                                      encoding="utf-8")
